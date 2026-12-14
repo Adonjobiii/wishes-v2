@@ -1,0 +1,19 @@
+{
+  "name": "wishflow-proxy",
+  "version": "1.0.0",
+  "description": "CORS Proxy for WishFlow WhatsApp Integration",
+  "main": "proxy.js",
+  "scripts": {
+    "start": "node proxy.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "node-cron": "^4.2.1",
+    "nodemailer": "^8.0.8",
+    "socket.io": "^4.8.3",
+    "sqlite3": "^6.0.1"
+  }
+}

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MQMH birthday Dashboard</title>
+    <link rel="icon" type="image/png" href="hospital_logo.png">
+    <meta name="description" content="The ultimate tool for creating and automating beautiful birthday and work anniversary wishes.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Animation & Effects Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="bg-blur"></div>
+    <div class="app-container">
+        <header>
+            <div class="logo-container" style="display: flex; flex-direction: column; align-items: center;">
+                <img src="hospital_logo.png" alt="Mary Queen's Mission Hospital" class="brand-logo">
+                <div id="live-clock" style="font-size: 1.2rem; font-weight: 600; color: var(--primary); margin-top: 0.5rem;"></div>
+            </div>
+            <p class="tagline-top" style="margin-top: 0.5rem;">Automate Joy across your Organization</p>
+        </header>
+
+        <main class="dashboard-layout">
+            <section class="left-panel">
+                <!-- Data Management Card -->
+                <div class="glass-card mb-2">
+                    <div class="card-header">
+                        <div class="header-icon">📊</div>
+                        <div>
+                            <h2>Data Management</h2>
+                            <p>Upload employee list (Excel/CSV)</p>
+                        </div>
+                    </div>
+                    
+                    <div class="csv-upload-box" id="csv-drop-zone">
+                        <input type="file" id="csv-input" accept=".csv, .xlsx, .xls" hidden>
+                        <div class="dz-content">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            <p id="csv-status">Drop Excel or CSV here or click to upload</p>
+                            <span>Format: Emp ID, Name, Email, Mobile, DD-MM-YYYY (DOB), DD-MM-YYYY (DOJ)</span>
+                        </div>
+                    </div>
+
+                    <div id="health-status-badge" style="font-size: 0.8rem; color: var(--text-body); margin-top: 0.5rem;">
+                        Checking server status...
+                    </div>
+
+                    <div id="data-stats" class="hidden stats-row">
+                        <div class="stat">
+                            <span id="total-employees">0</span>
+                            <label>Employees</label>
+                        </div>
+                        <button id="clear-data" class="text-btn">Clear All</button>
+                    </div>
+
+                    <div class="card-footer-actions">
+                        <button id="view-sample-btn" class="secondary-btn w-full">View Sample Email Template</button>
+                    </div>
+                </div>
+
+                <!-- API Integration removed as per request (handled in backend) -->
+            </section>
+
+            <section class="right-panel">
+                <!-- Today's Dashboard -->
+                <div class="dashboard-card">
+                    <div class="dashboard-header">
+                        <h3>Today's Celebrations</h3>
+                        <div id="current-date-display" class="date-tag">May 12, 2026</div>
+                    </div>
+
+                    <!-- Navigation Tabs -->
+                    <div class="view-tabs">
+                        <button class="tab-link active" onclick="switchView('today')">
+                            <span>Today's Joy</span>
+                            <div class="tab-indicator"></div>
+                        </button>
+                        <button class="tab-link" onclick="switchView('manage')">
+                            <span>Employee Database</span>
+                            <div class="tab-indicator"></div>
+                        </button>
+                        <button class="tab-link" onclick="switchView('logs')">
+                            <span>Message Logs</span>
+                            <div class="tab-indicator"></div>
+                        </button>
+                    </div>
+
+                    <div id="today-view">
+                        <div id="celebrations-container" class="celebration-list">
+                            <!-- Empty State -->
+                            <div id="empty-dashboard" class="empty-state">
+                                <div class="empty-icon">🎈</div>
+                                <h4>No celebrations today</h4>
+                                <p>Upload a CSV or add employees in the database tab</p>
+                            </div>
+                        </div>
+
+                        <div class="batch-actions hidden" id="batch-controls">
+                            <button id="send-all-btn" class="glow-btn">
+                                <span class="btn-text">Automate All Wishes</span>
+                                <span class="btn-loader hidden"></span>
+                            </button>
+                            <p class="action-hint">This will send both Email & WhatsApp wishes to all celebrating employees.</p>
+                        </div>
+                        <div id="upcoming-celebrations" style="margin-top: 1.5rem;"></div>
+                    </div>
+
+                    <div id="manage-view" class="hidden">
+                        <div class="manage-header">
+                            <div class="search-box">
+                                <input type="text" id="employee-search" placeholder="Search by ID, name, email or mobile...">
+                            </div>
+                            <button id="add-employee-btn" class="secondary-btn">+ Add New</button>
+                        </div>
+                        <div class="employee-table-container">
+                            <table class="employee-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Employee</th>
+                                        <th>Contact</th>
+                                        <th>Birthday</th>
+                                        <th>Joined</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="employee-list-body">
+                                    <!-- Rows populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="logs-view" class="hidden">
+                        <div class="manage-header">
+                            <h3>Delivery Report</h3>
+                            <button id="retry-failed-btn" class="glow-btn" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">Retry Failed</button>
+                        </div>
+                        <div class="employee-table-container">
+                            <table class="employee-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Employee Name</th>
+                                        <th>Message Type</th>
+                                        <th>Status</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logs-list-body">
+                                    <!-- Rows populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div id="pagination-controls" class="pagination-bar">
+                    <button id="prev-page" class="icon-btn" title="Previous Page">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <span id="page-info">Page 1 of 1</span>
+                    <button id="next-page" class="icon-btn" title="Next Page">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+            </section>
+        </main>
+        <footer style="text-align: center; margin-top: 1.5rem; margin-bottom: 1rem; color: var(--text-body); font-size: 1rem; display: flex; justify-content: center; align-items: center; gap: 10px;">
+            <span>Developed by</span>
+            <img src="zylarq.png" alt="Zylarq Logo" style="height: 36px; object-fit: contain;">
+            <span>Zylarq</span>
+        </footer>
+    </div>
+
+    <div id="toast" class="toast-hidden">
+        <div class="toast-body">
+            <div class="toast-icon">✨</div>
+            <div class="toast-content">
+                <strong id="toast-title">Success!</strong>
+                <p id="toast-msg">Celebration has been scheduled.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Template Preview Modal -->
+    <div id="preview-modal" class="modal-hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content glass-card">
+            <button id="close-modal" class="close-btn">&times;</button>
+            <div class="modal-header">
+                <h3 id="preview-title">Template Preview</h3>
+                <p>This is how your wish will appear to the employee.</p>
+            </div>
+            <div class="wish-preview-container">
+                <div id="wish-visual" class="wish-visual">
+                    <div class="visual-canvas">
+                        <img src="hospital_logo.png" alt="Logo" class="visual-hospital-logo">
+                        <div class="visual-avatar" id="preview-avatar">JD</div>
+                        <h2 id="visual-title">Happy Birthday!</h2>
+                        <div class="visual-divider"></div>
+                        <p id="visual-msg">Wishing you a fantastic day!</p>
+                        <div class="visual-badge hidden" id="visual-badge">1st</div>
+                        <div class="visual-footer">WISHFLOW PREMIUM</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="secondary-btn" id="toggle-template-type">Switch to Anniversary</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Employee Modal -->
+    <div id="edit-modal" class="modal-hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content glass-card edit-form-content">
+            <button id="close-edit-modal" class="close-btn">&times;</button>
+            <div class="modal-header">
+                <h3>Edit Employee Details</h3>
+                <p>Update information for the automation system.</p>
+            </div>
+            <form id="edit-employee-form" class="edit-grid">
+                <input type="hidden" id="edit-index">
+                <div class="field">
+                    <label>Employee ID</label>
+                    <input type="text" id="edit-empid">
+                </div>
+                <div class="field">
+                    <label>Full Name</label>
+                    <input type="text" id="edit-name" required>
+                </div>
+                <div class="field">
+                    <label>Email Address</label>
+                    <input type="email" id="edit-email" required>
+                </div>
+                <div class="field">
+                    <label>Mobile Number</label>
+                    <input type="text" id="edit-mobile" required>
+                </div>
+                <div class="field-group">
+                    <div class="field">
+                        <label>Date of Birth</label>
+                        <input type="text" id="edit-dob" placeholder="DD-MM-YYYY" required>
+                    </div>
+                    <div class="field">
+                        <label>Date of Joining</label>
+                        <input type="text" id="edit-doj" placeholder="DD-MM-YYYY" required>
+                    </div>
+                </div>
+                <button type="submit" class="glow-btn">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+    <!-- Developed by adon jobi -->
+</body>
+</html>
